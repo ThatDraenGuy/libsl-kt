@@ -18,7 +18,7 @@ tasks.register<Exec>("generateRustBindings") {
     dependsOn("buildRustJvm")
     var bDir = layout.buildDirectory.dir("generated/source/uniffi/java").get()
     workingDir = file("../rust")
-    commandLine("cargo", "run", "-r", "-p", "libsl-bindgen", "generate", "--library", layout.projectDirectory.dir("../rust/target/debug/liblibsl_bindings.so"),
+    commandLine("cargo", "run", "-r", "-p", "libsl-bindgen", "generate", "--library", layout.projectDirectory.dir("../rust/target/release/liblibsl_bindings.so"),
         "--language", "kotlin", "--out-dir", bDir)
 }
 
