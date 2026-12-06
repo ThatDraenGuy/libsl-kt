@@ -1,5 +1,9 @@
 package libsl.api.ast
 
+import libsl.api.visitor.GenericVisitor
+import kotlin.sequences.orEmpty
+import kotlin.sequences.plus
+
 
 /**
  * A single LibSL file.
@@ -13,7 +17,10 @@ data class File(
      * The top-level declarations in the file.
      */
     val decls: List<DeclNode>
-): ASTNodeValue
+): RootNode {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A) = v.visit(this, arg)
+    override fun children(): Sequence<Node> = header?.let(::sequenceOf).orEmpty() + decls.asSequence()
+}
 
 
 /**
@@ -60,4 +67,7 @@ data class Header (
      * The header's location in the source text.
      */
     val loc: Loc = Loc.Synthetic
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A) = v.visit(this, arg)
+    override fun children(): Sequence<Node> = emptySequence()
+}

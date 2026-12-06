@@ -1,15 +1,20 @@
 package libsl.api.ast
 
+import libsl.api.visitor.GenericVisitor
+
 /**
  * An enumeration of all possible statement kinds.
  */
-sealed interface Stmt: ASTNodeValue {
+sealed interface Stmt: RootNode {
     /**
      * A variable declaration.
      */
     data class Decl(
         val stmt: DeclNode
-    ): Stmt
+    ): Stmt {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(stmt)
+    }
 
     /**
      * A conditional statement.
@@ -29,7 +34,10 @@ sealed interface Stmt: ASTNodeValue {
          * A sequence of statements evaluated when the condition is false.
          */
         val elseBranch: List<StmtNode>
-    ): Stmt
+    ): Stmt {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(cond) + thenBranch.asSequence() + elseBranch.asSequence()
+    }
 
     /**
      * A variable assignment statement.
@@ -52,19 +60,28 @@ sealed interface Stmt: ASTNodeValue {
          * The expression assigned to the place.
          */
         val rhs: ExprNode
-    ): Stmt
+    ): Stmt {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(lhs, rhs)
+    }
 
     /**
      * A state transition cancellation statement.
      */
-    object Cancel: Stmt
+    object Cancel: Stmt {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = emptySequence()
+    }
 
     /**
      * An expression statement.
      */
     data class Expr(
         val stmt: ExprNode
-    ): Stmt
+    ): Stmt {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(stmt)
+    }
 }
 
 /**

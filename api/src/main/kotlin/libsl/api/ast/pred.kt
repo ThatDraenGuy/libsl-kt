@@ -1,9 +1,11 @@
 package libsl.api.ast
 
+import libsl.api.visitor.GenericVisitor
+
 /**
  * An enumeration of all possible predicate kinds.
  */
-sealed interface Pred: ASTNodeValue {
+sealed interface Pred: RootNode {
     /**
      * A predicate block, representing a conjunction of predicates.
      */
@@ -12,7 +14,10 @@ sealed interface Pred: ASTNodeValue {
          * The sub-predicates this predicate is composed of.
          */
         val preds: List<PredNode>
-    ): Pred
+    ): Pred {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = preds.asSequence()
+    }
 
     /**
      * A predicate prefixed with a name.
@@ -27,14 +32,20 @@ sealed interface Pred: ASTNodeValue {
          * The predicate being named.
          */
         val pred: PredNode
-    ): Pred
+    ): Pred {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(name, pred)
+    }
 
     /**
      * A variable declaration.
      */
     data class Decl(
         val pred: DeclNode
-    ): Pred
+    ): Pred {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(pred)
+    }
 
     /**
      * A conditional predicate (representing an implication).
@@ -55,12 +66,18 @@ sealed interface Pred: ASTNodeValue {
          * false.
          */
         val elseBranch: PredNode?
-    ): Pred
+    ): Pred {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(cond, thenBranch) + elseBranch?.let(::sequenceOf).orEmpty()
+    }
 
     /**
      * An expression predicate.
      */
     data class Expr(
         val pred: ExprNode
-    ): Pred
+    ): Pred {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(pred)
+    }
 }

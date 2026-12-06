@@ -1,6 +1,10 @@
 package libsl.api.ast
 
-sealed interface Decl: ASTNodeValue {
+import libsl.api.visitor.GenericVisitor
+import kotlin.sequences.orEmpty
+import kotlin.sequences.plus
+
+sealed interface Decl: RootNode {
     /**
      * An import declaration.
      */
@@ -9,7 +13,10 @@ sealed interface Decl: ASTNodeValue {
          * An interpreted import path.
          */
         val path: String
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = emptySequence()
+    }
 
     /**
      * An include declaration.
@@ -19,7 +26,10 @@ sealed interface Decl: ASTNodeValue {
          * An uninterpreted include path.
          */
         val path: String
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = emptySequence()
+    }
 
     /**
      * A semantic type declared in a `types` section.
@@ -44,7 +54,10 @@ sealed interface Decl: ASTNodeValue {
          * The specific kind of semantic type.
          */
         val kind: SemanticTyKind
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() + sequenceOf(tyName, realTy, kind)
+    }
 
     /**
      * A type alias declaration.
@@ -64,7 +77,10 @@ sealed interface Decl: ASTNodeValue {
          * The type represented by this alias.
          */
         val tyExpr: TyExprNode
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() + sequenceOf(tyName, tyExpr)
+    }
 
     /**
      * A structure type declaration.
@@ -98,7 +114,15 @@ sealed interface Decl: ASTNodeValue {
          * Entities (variables, functions, and procedures) defined as members of this type.
          */
         val decls: List<DeclNode>
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() +
+                sequenceOf(tyName) +
+                isTy?.let(::sequenceOf).orEmpty() +
+                forTys.asSequence() +
+                tyConstraints.asSequence() +
+                decls.asSequence()
+    }
 
     /**
      * An enum type declaration.
@@ -118,7 +142,10 @@ sealed interface Decl: ASTNodeValue {
          * Possible values of the type.
          */
         val variants: List<EnumVariant>
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() + sequenceOf(tyName) + variants.asSequence()
+    }
 
     /**
      * An annotation declaration.
@@ -133,7 +160,10 @@ sealed interface Decl: ASTNodeValue {
          * A list of parameters declared for this annotation.
          */
         val params: List<AnnotationParam>
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(name) + params.asSequence()
+    }
 
     /**
      * An action declaration.
@@ -164,7 +194,15 @@ sealed interface Decl: ASTNodeValue {
          * Type parameter constraints, specified in a `where`-clause.
          */
         val tyConstraints: List<TyConstraint>
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() +
+                sequenceOf(name) +
+                generics.asSequence() +
+                params.asSequence() +
+                retTyExpr?.let(::sequenceOf).orEmpty() +
+                tyConstraints.asSequence()
+    }
 
     /**
      * An automaton declaration.
@@ -209,7 +247,16 @@ sealed interface Decl: ASTNodeValue {
          * Entities defined as members of this automaton.
          */
         val decls: List<DeclNode>
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() +
+                sequenceOf(name) +
+                constructorVariables.asSequence() +
+                sequenceOf(tyExpr) +
+                implementedConcepts.asSequence() +
+                tyConstraints.asSequence() +
+                decls.asSequence()
+    }
 
     /**
      * A function declaration.
@@ -264,7 +311,17 @@ sealed interface Decl: ASTNodeValue {
          * The function's body.
          */
         val body: FunctionBody?
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() +
+                extensionFor?.let(::sequenceOf).orEmpty() +
+                sequenceOf(name) +
+                generics.asSequence() +
+                params.asSequence() +
+                retTyExpr?.let(::sequenceOf).orEmpty() +
+                tyConstraints.asSequence() +
+                body?.let(::sequenceOf).orEmpty()
+    }
 
     /**
      * A variable declaration.
@@ -294,7 +351,13 @@ sealed interface Decl: ASTNodeValue {
          * An optional variable initializer expression.
          */
         val `init`: ExprNode?
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() +
+                sequenceOf(name) +
+                tyExpr?.let(::sequenceOf).orEmpty() +
+                init?.let(::sequenceOf).orEmpty()
+    }
 
     /**
      * An automaton state declaration.
@@ -309,7 +372,10 @@ sealed interface Decl: ASTNodeValue {
          * The name of the state.
          */
         val name: Name
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(name)
+    }
 
     /**
      * An automaton state transfer function declaration.
@@ -329,7 +395,10 @@ sealed interface Decl: ASTNodeValue {
          * A list of functions that trigger this transition.
          */
         val `by`: List<QualifiedFunctionName>
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = from.asSequence() + sequenceOf(to) + by.asSequence()
+    }
 
     /**
      * An automaton constructor declaration.
@@ -369,7 +438,14 @@ sealed interface Decl: ASTNodeValue {
          * The location of the `constructor` keyword (to refer succinctly to if `name` is `None`).
          */
         val kwLoc: Loc = Loc.Synthetic
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() +
+                name?.let(::sequenceOf).orEmpty() +
+                params.asSequence() +
+                retTyExpr?.let(::sequenceOf).orEmpty() +
+                body?.let(::sequenceOf).orEmpty()
+    }
 
     /**
      * An automaton destructor declaration.
@@ -409,7 +485,14 @@ sealed interface Decl: ASTNodeValue {
          * The location of the `destructor` keyword (to refer succinctly to if `name` is `None`).
          */
         val kwLoc: Loc = Loc.Synthetic
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() +
+                name?.let(::sequenceOf).orEmpty() +
+                params.asSequence() +
+                retTyExpr?.let(::sequenceOf).orEmpty() +
+                body?.let(::sequenceOf).orEmpty()
+    }
 
     /**
      * A procedure declaration.
@@ -459,7 +542,16 @@ sealed interface Decl: ASTNodeValue {
          * The procedure's body.
          */
         val body: FunctionBody?
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() +
+                sequenceOf(name) +
+                generics.asSequence() +
+                params.asSequence() +
+                retTyExpr?.let(::sequenceOf).orEmpty() +
+                tyConstraints.asSequence() +
+                body?.let(::sequenceOf).orEmpty()
+    }
 
     /**
      * A predicate declaration.
@@ -494,7 +586,15 @@ sealed interface Decl: ASTNodeValue {
          * The predicate's body.
          */
         val body: PredNode?
-    ): Decl
+    ): Decl {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = annotations.asSequence() +
+                sequenceOf(name) +
+                generics.asSequence() +
+                params.asSequence() +
+                tyConstraints.asSequence() +
+                body?.let(::sequenceOf).orEmpty()
+    }
 }
 
 /**
@@ -545,8 +645,10 @@ data class QualifiedFunctionName (
      * Optional parameter type qualification to disambiguate overloads.
      */
     val params: List<TyExprNode>?
-
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = sequenceOf(name) + params?.let { it.asSequence().map { it } }.orEmpty()
+}
 
 
 /**
@@ -561,13 +663,15 @@ data class FunctionBody (
      * A list of statements comprising the body of the function.
      */
     val stmts: List<StmtNode>
-
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = contracts.asSequence() + stmts.asSequence().map { it }
+}
 
 /**
  * A function contract specification.
  */
-sealed interface Contract {
+sealed interface Contract: Node {
     /**
      * A precondition specification.
      */
@@ -576,7 +680,10 @@ sealed interface Contract {
          * The contract predicate.
          */
         val pred: PredNode
-    ): Contract
+    ): Contract {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(pred)
+    }
 
     /**
      * A postcondition specification.
@@ -586,7 +693,10 @@ sealed interface Contract {
          * The contract predicate.
          */
         val pred: PredNode
-    ): Contract
+    ): Contract {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(pred)
+    }
 
     /**
      * A write set specification.
@@ -601,7 +711,10 @@ sealed interface Contract {
          * The contract expression.
          */
         val expr: ExprNode
-    ): Contract
+    ): Contract {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = name?.let(::sequenceOf).orEmpty() + sequenceOf(expr)
+    }
 }
 
 /**
@@ -622,8 +735,10 @@ data class FunctionParam (
      * The type of the parameter.
      */
     val tyExpr: TyExprNode
-
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = annotations.asSequence().map { it } + sequenceOf(name, tyExpr)
+}
 
 /**
  * An action parameter.
@@ -643,7 +758,10 @@ data class ActionParam (
      * The type of the parameter.
      */
     val tyExpr: TyExprNode
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = annotations.asSequence().map { it } + sequenceOf(name, tyExpr)
+}
 
 /**
  * An annotation parameter.
@@ -663,8 +781,10 @@ data class AnnotationParam (
      * The default value for the parameter.
      */
     val default: ExprNode?
-
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = sequenceOf(name, tyExpr) + default?.let{ sequenceOf(it) }.orEmpty()
+}
 
 /**
  * An enum type variant.
@@ -683,8 +803,10 @@ data class EnumVariant (
      * The [`Loc`] associated with the value expression.
      */
     val valueLoc: Loc = Loc.Synthetic
-
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = sequenceOf(name, value)
+}
 
 /**
  * A constraint on a type parameter.
@@ -699,18 +821,23 @@ data class TyConstraint (
      * The bound for the type parameter.
      */
     val bound: TyExprNode
-
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = sequenceOf(param, bound)
+}
 
 /**
  * An enumeration of possible semantic type kinds.
  */
-sealed interface SemanticTyKind {
+sealed interface SemanticTyKind: Node {
 
     /**
      * A simple semantic type.
      */
-    object Simple: SemanticTyKind
+    object Simple: SemanticTyKind {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = emptySequence()
+    }
 
 
     /**
@@ -718,7 +845,10 @@ sealed interface SemanticTyKind {
      */
     data class Enumerated(
         val values: List<SemanticTyEnumValue>
-    ): SemanticTyKind
+    ): SemanticTyKind {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = values.asSequence()
+    }
 }
 
 /**
@@ -734,8 +864,10 @@ data class SemanticTyEnumValue (
      * The underlying value represented by this entry.
      */
     val expr: ExprNode
-
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = sequenceOf(name, expr)
+}
 
 /**
  * A type name qualified with type parameter declarations.
@@ -749,4 +881,7 @@ data class QualifiedTyName (
      * A list of type parameter (generic) declarations.
      */
     val generics: List<Generic>
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = sequenceOf(tyName) + generics.asSequence()
+}

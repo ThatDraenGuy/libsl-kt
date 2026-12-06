@@ -1,20 +1,31 @@
 package libsl.api.ast
 
-sealed interface Expr: ASTNodeValue {
+import libsl.api.visitor.GenericVisitor
+
+sealed interface Expr: RootNode {
     /**
      * A literal expression of a primitive type.
      */
-    data class PrimitiveLit(val lit: libsl.api.ast.PrimitiveLit): Expr
+    data class PrimitiveLit(val lit: libsl.api.ast.PrimitiveLit): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(lit)
+    }
 
     /**
      * An array literal expression.
      */
-    data class ArrayLit(val elems: List<ExprNode>): Expr
+    data class ArrayLit(val elems: List<ExprNode>): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = elems.asSequence()
+    }
 
     /**
      * A set literal expression.
      */
-    data class SetLit(val elems: List<ExprNode>): Expr
+    data class SetLit(val elems: List<ExprNode>): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = elems.asSequence()
+    }
 
     /**
      * A procedure call expression.
@@ -39,7 +50,13 @@ sealed interface Expr: ASTNodeValue {
          * A list of arguments to the procedure call.
          */
         val args: List<ExprNode>
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = receiver?.let(::sequenceOf).orEmpty() +
+                sequenceOf(name) +
+                generics?.asSequence().orEmpty() +
+                args.asSequence()
+    }
 
     /**
      * An action invocation expression.
@@ -59,7 +76,12 @@ sealed interface Expr: ASTNodeValue {
          * A list of arguments to the action invocation.
          */
         val args: List<ExprNode>
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(name) +
+                generics?.asSequence().orEmpty() +
+                args.asSequence()
+    }
 
     /**
      * An automaton instantiation expression.
@@ -79,7 +101,12 @@ sealed interface Expr: ASTNodeValue {
          * A list of arguments to the automaton's constructor.
          */
         val args: List<ConstructorArg>
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(name) +
+                generics?.asSequence().orEmpty() +
+                args.asSequence()
+    }
 
     /**
      * A name expression.
@@ -89,7 +116,10 @@ sealed interface Expr: ASTNodeValue {
          * The variable name.
          */
         val name: libsl.api.ast.Name
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(name)
+    }
 
     /**
      * A previous-state value expression.
@@ -99,7 +129,10 @@ sealed interface Expr: ASTNodeValue {
          * The variable/element referred to by this expression.
          */
         val base: ExprNode
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(base)
+    }
 
     /**
      * A field access expression.
@@ -114,7 +147,10 @@ sealed interface Expr: ASTNodeValue {
          * The name of the field.
          */
         val `field`: libsl.api.ast.Name
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(base, field)
+    }
 
     /**
      * A pointer dereference expression.
@@ -124,7 +160,10 @@ sealed interface Expr: ASTNodeValue {
          * The base part of the expression (preceding the dot).
          */
         val base: ExprNode
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(base)
+    }
 
     /**
      * An index access expression.
@@ -139,7 +178,10 @@ sealed interface Expr: ASTNodeValue {
          * The index expression.
          */
         val index: ExprNode
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(base, index)
+    }
 
     /**
      * A `has`-concept expression.
@@ -159,7 +201,10 @@ sealed interface Expr: ASTNodeValue {
          * A concept the scrutinee is tested for.
          */
         val concept: libsl.api.ast.Name
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(scrutinee, concept)
+    }
 
     /**
      * A cast expression.
@@ -174,7 +219,10 @@ sealed interface Expr: ASTNodeValue {
          * A type the expression is cast to.
          */
         val tyExpr: TyExprNode
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(expr, tyExpr)
+    }
 
     /**
      * A type comparison expression.
@@ -194,7 +242,10 @@ sealed interface Expr: ASTNodeValue {
          * An expected expression type.
          */
         val tyExpr: TyExprNode
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(expr, tyExpr)
+    }
 
     /**
      * A unary arithmetic/logical expression.
@@ -209,7 +260,10 @@ sealed interface Expr: ASTNodeValue {
          * The operand of the unary operator.
          */
         val expr: ExprNode
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(expr)
+    }
 
     /**
      * A binary arithmetic/logical expression.
@@ -229,7 +283,10 @@ sealed interface Expr: ASTNodeValue {
          * The right operand of the operator.
          */
         val rhs: ExprNode
-    ): Expr
+    ): Expr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(lhs, rhs)
+    }
 }
 
 /**

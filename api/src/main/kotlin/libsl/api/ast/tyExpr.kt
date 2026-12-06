@@ -1,6 +1,8 @@
 package libsl.api.ast
 
-sealed interface TyExpr: ASTNodeValue {
+import libsl.api.visitor.GenericVisitor
+
+sealed interface TyExpr: RootNode {
     /**
      * A literal expression of a primitive type.
      */
@@ -9,7 +11,10 @@ sealed interface TyExpr: ASTNodeValue {
          * The primitive literal comprising this type expression.
          */
         val lit: libsl.api.ast.PrimitiveLit
-    ): TyExpr
+    ): TyExpr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(lit)
+    }
 
     /**
      * A type name expression.
@@ -24,7 +29,10 @@ sealed interface TyExpr: ASTNodeValue {
          * A list of type arguments for the referred type.
          */
         val generics: List<TyArg>?
-    ): TyExpr
+    ): TyExpr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(tyName) + generics?.asSequence().orEmpty()
+    }
 
     /**
      * A pointer type expression.
@@ -34,7 +42,10 @@ sealed interface TyExpr: ASTNodeValue {
          * A base type the pointer refers to.
          */
         val base: TyExprNode
-    ): TyExpr
+    ): TyExpr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(base)
+    }
 
     /**
      * An intersection type expression.
@@ -49,7 +60,10 @@ sealed interface TyExpr: ASTNodeValue {
          * The right type expression.
          */
         val rhs: TyExprNode
-    ): TyExpr
+    ): TyExpr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(lhs, rhs)
+    }
 
     /**
      * A union type expression.
@@ -64,5 +78,8 @@ sealed interface TyExpr: ASTNodeValue {
          * The right type expression.
          */
         val rhs: TyExprNode
-    ): TyExpr
+    ): TyExpr {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(lhs, rhs)
+    }
 }

@@ -1,5 +1,7 @@
 package libsl.api.ast
 
+import libsl.api.visitor.GenericVisitor
+
 /**
  * A location in a source file.
  */
@@ -7,7 +9,11 @@ sealed interface Loc {
     /**
      * No location information available, for example for synthesized constructs.
      */
-    object Synthetic: Loc
+    object Synthetic: Loc {
+        override fun toString(): String {
+            return "Synthetic"
+        }
+    }
 
     /**
      * The location corresponds to a span in the source file.
@@ -51,18 +57,24 @@ data class Span (
 /**
  * A type argument for a generic type's type parameter.
  */
-sealed interface TyArg {
+sealed interface TyArg: Node {
 
     /**
      * An arbitrary type expression.
      */
-    data class TyExpr(val variance: Variance?, val tyExpr: TyExprNode) : TyArg
+    data class TyExpr(val variance: Variance?, val tyExpr: TyExprNode): TyArg {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(tyExpr)
+    }
 
     /**
      * A type wildcard, useful in situations where the exact type for the parameter is not
      * required.
      */
-    data class Wildcard(val loc: Loc) : TyArg
+    data class Wildcard(val loc: Loc) : TyArg {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = emptySequence()
+    }
 }
 
 /**
@@ -94,7 +106,7 @@ enum class Variance {
 /**
  * An argument for an automaton instantiation expression.
  */
-sealed interface ConstructorArg {
+sealed interface ConstructorArg: Node {
 
     /**
      * An automaton state assignment.
@@ -102,7 +114,10 @@ sealed interface ConstructorArg {
     data class State(
         val name: Name,
         val loc: Loc = Loc.Synthetic
-    ): ConstructorArg
+    ): ConstructorArg {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(name)
+    }
 
     /**
      * A value for a constructor variable.
@@ -111,7 +126,10 @@ sealed interface ConstructorArg {
         val name: Name,
         val expr: ExprNode,
         val loc: Loc = Loc.Synthetic
-    ): ConstructorArg
+    ): ConstructorArg {
+        override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+        override fun children(): Sequence<Node> = sequenceOf(name, expr)
+    }
 }
 
 /**
@@ -127,7 +145,10 @@ data class Generic (
      * The name of the type parameter.
      */
     val name: Name
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = sequenceOf(name)
+}
 
 /**
  * A name in the source file paired with its location information.
@@ -144,7 +165,10 @@ data class Name (
      * The name's location in the source text.
      */
     val loc: Loc = Loc.Synthetic
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = emptySequence()
+}
 
 /**
  * A full name to an entity, consisting of several components separated with a period.
@@ -161,4 +185,7 @@ data class FullName (
      * The name's location in the source text.
      */
     val loc: Loc = Loc.Synthetic
-)
+): Node {
+    override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
+    override fun children(): Sequence<Node> = components.asSequence()
+}
