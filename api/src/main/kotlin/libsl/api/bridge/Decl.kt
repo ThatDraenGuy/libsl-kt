@@ -17,7 +17,6 @@ import libsl.api.ast.SemanticTyKind
 import libsl.api.ast.StateKind
 import libsl.api.ast.TyConstraint
 import libsl.api.ast.VariableKind
-import libsl.api.ast.ffiId
 import libsl.native.ContractAssigns
 import libsl.native.ContractEnsures
 import libsl.native.ContractRequires
@@ -248,7 +247,7 @@ internal fun SemanticTyKind.toFfi(): FfiSemanticTyKind = when(this) {
     is SemanticTyKind.Enumerated -> FfiSemanticTyKind.Enumerated(
         values.map { it.toFfi() }
     )
-    SemanticTyKind.Simple -> FfiSemanticTyKind.Simple
+    is SemanticTyKind.Simple -> FfiSemanticTyKind.Simple
 }
 
 internal fun SemanticTyEnumValue.toFfi(): FfiSemanticTyEnumValue = FfiSemanticTyEnumValue(
@@ -452,7 +451,7 @@ internal fun FfiSemanticTyKind.toDomain(registry: Registry): SemanticTyKind = wh
     is FfiSemanticTyKind.Enumerated -> SemanticTyKind.Enumerated(
         values.map { it.toDomain(registry) }
     )
-    FfiSemanticTyKind.Simple -> SemanticTyKind.Simple
+    FfiSemanticTyKind.Simple -> SemanticTyKind.Simple()
 }
 
 internal fun FfiSemanticTyEnumValue.toDomain(registry: Registry): SemanticTyEnumValue = SemanticTyEnumValue(

@@ -4,7 +4,6 @@ import libsl.api.Registry
 import libsl.api.ast.FfiData
 import libsl.api.ast.TyExpr
 import libsl.api.ast.TyExprNode
-import libsl.api.ast.ffiId
 import libsl.native.FfiTyExprKind
 import libsl.native.TyExprIntersection
 import libsl.native.TyExprName

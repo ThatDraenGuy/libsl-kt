@@ -1,7 +1,7 @@
 import libsl.api.LibSl
 import libsl.api.ast.Decl
 import libsl.api.ast.Name
-import libsl.api.ast.StateKind
+import libsl.api.visitor.TransformingVisitorAdapter
 
 
 fun main() {
@@ -55,26 +55,20 @@ fun test() {
     """.trimIndent()
     )
 
-//    for (node in file.value.decls) {
-//        node.transform { when(it) {
-//            is Decl.Function if(it.name.name == "test") -> it.copy(name = Name("untest"))
-//            else -> it
-//        } }
-//    }
-
-    file.transform {
-        val decls = it.decls.toMutableList()
-        decls.addLast(libsl.createDecl(Decl.State(StateKind.FINAL, Name("test_state"))))
-        it.copy(decls = decls)
-    }
+    file.accept(object: TransformingVisitorAdapter<Unit>() {
+        override fun visit(n: Decl.Function, arg: Unit): Decl? {
+            super.visit(n, arg)
+            if (n.name.name == "test") {
+                return n.copy(name = Name("untest"))
+            }
+            return null
+        }
+    }, Unit)
 
     for (node in file.value.decls) {
-        when(val decl = node.value) {
-            is Decl.State -> println(decl.name)
-            is Decl.Function -> println(decl.name)
-            else -> {
-                println("other")
-            }
+        when(val value = node.value) {
+            is Decl.Function -> println(value.name.name)
+            else -> {}
         }
     }
 }

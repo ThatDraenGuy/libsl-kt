@@ -6,7 +6,6 @@ import libsl.api.ast.AnnotationArg
 import libsl.api.ast.AnnotationNode
 import libsl.api.ast.FfiData
 import libsl.api.ast.Loc
-import libsl.api.ast.ffiId
 import libsl.native.Annotation as FfiAnnotation
 import libsl.native.AnnotationArg as FfiAnnotationArg
 

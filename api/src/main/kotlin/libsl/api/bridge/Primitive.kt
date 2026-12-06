@@ -13,7 +13,7 @@ internal fun PrimitiveLit.toFfi(): FfiPrimitiveLit = when(this) {
     is PrimitiveLit.Char -> FfiPrimitiveLit.Char(lit)
     is PrimitiveLit.Float -> FfiPrimitiveLit.Float(lit.toFfi())
     is PrimitiveLit.Int -> FfiPrimitiveLit.Int(lit.toFfi())
-    PrimitiveLit.Null -> FfiPrimitiveLit.Null
+    is PrimitiveLit.Null -> FfiPrimitiveLit.Null
     is PrimitiveLit.String -> FfiPrimitiveLit.String(lit)
 }
 
@@ -40,7 +40,7 @@ internal fun FfiPrimitiveLit.toDomain(registry: Registry): PrimitiveLit = when(t
     is FfiPrimitiveLit.Char -> PrimitiveLit.Char(lit)
     is FfiPrimitiveLit.Float -> PrimitiveLit.Float(lit.toDomain(registry))
     is FfiPrimitiveLit.Int -> PrimitiveLit.Int(lit.toDomain(registry))
-    FfiPrimitiveLit.Null -> PrimitiveLit.Null
+    FfiPrimitiveLit.Null -> PrimitiveLit.Null()
     is FfiPrimitiveLit.String -> PrimitiveLit.String(lit)
 }
 

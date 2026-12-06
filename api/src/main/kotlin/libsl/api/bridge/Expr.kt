@@ -6,7 +6,6 @@ import libsl.api.ast.Expr
 import libsl.api.ast.ExprNode
 import libsl.api.ast.FfiData
 import libsl.api.ast.UnOp
-import libsl.api.ast.ffiId
 import libsl.native.ExprActionCall
 import libsl.native.ExprArrayLit
 import libsl.native.ExprBinary

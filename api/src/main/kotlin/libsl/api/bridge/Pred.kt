@@ -4,7 +4,6 @@ import libsl.api.Registry
 import libsl.api.ast.FfiData
 import libsl.api.ast.Pred
 import libsl.api.ast.PredNode
-import libsl.api.ast.ffiId
 import libsl.native.FfiPredKind
 import libsl.native.PredBlock
 import libsl.native.PredIf

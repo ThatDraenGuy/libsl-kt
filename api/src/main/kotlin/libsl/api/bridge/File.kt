@@ -5,7 +5,6 @@ import libsl.api.ast.FfiData
 import libsl.api.ast.File
 import libsl.api.ast.FileNode
 import libsl.api.ast.Header
-import libsl.api.ast.ffiId
 import libsl.native.File as FfiFile
 import libsl.native.Header as FfiHeader
 

@@ -5,7 +5,6 @@ import libsl.api.ast.FfiData
 import libsl.api.ast.InPlaceOp
 import libsl.api.ast.Stmt
 import libsl.api.ast.StmtNode
-import libsl.api.ast.ffiId
 import libsl.native.FfiStmtKind
 import libsl.native.StmtAssign
 import libsl.native.StmtCancel
@@ -25,7 +24,7 @@ internal fun Stmt.toFfi(): FfiStmtKind = when(this) {
         inPlaceOp?.toFfi(),
         rhs.ffiId
     ))
-    Stmt.Cancel -> FfiStmtKind.Cancel(StmtCancel())
+    is Stmt.Cancel -> FfiStmtKind.Cancel(StmtCancel())
     is Stmt.Decl -> FfiStmtKind.Decl(stmt.ffiId)
     is Stmt.Expr -> FfiStmtKind.Expr(stmt.ffiId)
     is Stmt.If -> FfiStmtKind.If(StmtIf(
@@ -60,7 +59,7 @@ internal fun FfiStmtKind.toDomain(registry: Registry): Stmt = when(this) {
         stmt.inPlaceOp?.toDomain(registry),
         registry.getExpr(stmt.rhs)
     )
-    is FfiStmtKind.Cancel -> Stmt.Cancel
+    is FfiStmtKind.Cancel -> Stmt.Cancel()
     is FfiStmtKind.Decl -> Stmt.Decl(registry.getDecl(stmt))
     FfiStmtKind.Dummy -> TODO()
     is FfiStmtKind.Expr -> Stmt.Expr(registry.getExpr(stmt))

@@ -1,6 +1,7 @@
 package libsl.api.ast
 
 import libsl.api.visitor.GenericVisitor
+import libsl.api.visitor.TransformingVisitor
 
 /**
  * A location in a source file.
@@ -57,23 +58,25 @@ data class Span (
 /**
  * A type argument for a generic type's type parameter.
  */
-sealed interface TyArg: Node {
+sealed class TyArg: Node<TyArg>() {
 
     /**
      * An arbitrary type expression.
      */
-    data class TyExpr(val variance: Variance?, val tyExpr: TyExprNode): TyArg {
+    data class TyExpr(val variance: Variance?, val tyExpr: TyExprNode): TyArg() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(tyExpr)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(tyExpr)
     }
 
     /**
      * A type wildcard, useful in situations where the exact type for the parameter is not
      * required.
      */
-    data class Wildcard(val loc: Loc) : TyArg {
+    data class Wildcard(val loc: Loc) : TyArg() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = emptySequence()
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = emptySequence()
     }
 }
 
@@ -106,7 +109,7 @@ enum class Variance {
 /**
  * An argument for an automaton instantiation expression.
  */
-sealed interface ConstructorArg: Node {
+sealed class ConstructorArg: Node<ConstructorArg>() {
 
     /**
      * An automaton state assignment.
@@ -114,9 +117,13 @@ sealed interface ConstructorArg: Node {
     data class State(
         val name: Name,
         val loc: Loc = Loc.Synthetic
-    ): ConstructorArg {
+    ): ConstructorArg() {
+        init {
+            attachNode(name, { this.copy(name = it) })
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(name)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(name)
     }
 
     /**
@@ -126,9 +133,13 @@ sealed interface ConstructorArg: Node {
         val name: Name,
         val expr: ExprNode,
         val loc: Loc = Loc.Synthetic
-    ): ConstructorArg {
+    ): ConstructorArg() {
+        init {
+            attachNode(name, { this.copy(name = it) })
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(name, expr)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(name, expr)
     }
 }
 
@@ -145,9 +156,13 @@ data class Generic (
      * The name of the type parameter.
      */
     val name: Name
-): Node {
+): Node<Generic>() {
+    init {
+        attachNode(name) { this.copy(name = it) }
+    }
     override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-    override fun children(): Sequence<Node> = sequenceOf(name)
+    override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+    override fun children(): Sequence<Node<*>> = sequenceOf(name)
 }
 
 /**
@@ -165,9 +180,10 @@ data class Name (
      * The name's location in the source text.
      */
     val loc: Loc = Loc.Synthetic
-): Node {
+): Node<Name>() {
     override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-    override fun children(): Sequence<Node> = emptySequence()
+    override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+    override fun children(): Sequence<Node<*>> = emptySequence()
 }
 
 /**
@@ -185,7 +201,11 @@ data class FullName (
      * The name's location in the source text.
      */
     val loc: Loc = Loc.Synthetic
-): Node {
+): Node<FullName>() {
+    init {
+        attachNodeList(FullName::components) { this.copy(components = it) }
+    }
     override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-    override fun children(): Sequence<Node> = components.asSequence()
+    override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+    override fun children(): Sequence<Node<*>> = components.asSequence()
 }

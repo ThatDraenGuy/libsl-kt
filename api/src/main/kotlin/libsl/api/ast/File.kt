@@ -1,6 +1,7 @@
 package libsl.api.ast
 
 import libsl.api.visitor.GenericVisitor
+import libsl.api.visitor.TransformingVisitor
 import kotlin.sequences.orEmpty
 import kotlin.sequences.plus
 
@@ -17,9 +18,13 @@ data class File(
      * The top-level declarations in the file.
      */
     val decls: List<DeclNode>
-): RootNode {
+): RootNode<File>() {
+    init {
+        attachNode(header) { this.copy(header = it) }
+    }
     override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A) = v.visit(this, arg)
-    override fun children(): Sequence<Node> = header?.let(::sequenceOf).orEmpty() + decls.asSequence()
+    override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+    override fun children(): Sequence<Node<*>> = header?.let(::sequenceOf).orEmpty() + decls.asSequence()
 }
 
 
@@ -67,7 +72,8 @@ data class Header (
      * The header's location in the source text.
      */
     val loc: Loc = Loc.Synthetic
-): Node {
+): Node<Header>() {
     override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A) = v.visit(this, arg)
-    override fun children(): Sequence<Node> = emptySequence()
+    override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+    override fun children(): Sequence<Node<*>> = emptySequence()
 }

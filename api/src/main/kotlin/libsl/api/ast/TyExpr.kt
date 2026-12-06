@@ -1,8 +1,9 @@
 package libsl.api.ast
 
 import libsl.api.visitor.GenericVisitor
+import libsl.api.visitor.TransformingVisitor
 
-sealed interface TyExpr: RootNode {
+sealed class TyExpr: RootNode<TyExpr>() {
     /**
      * A literal expression of a primitive type.
      */
@@ -11,9 +12,13 @@ sealed interface TyExpr: RootNode {
          * The primitive literal comprising this type expression.
          */
         val lit: libsl.api.ast.PrimitiveLit
-    ): TyExpr {
+    ): TyExpr() {
+        init {
+            attachNode(lit) { this.copy(lit = it) }
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(lit)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(lit)
     }
 
     /**
@@ -29,9 +34,14 @@ sealed interface TyExpr: RootNode {
          * A list of type arguments for the referred type.
          */
         val generics: List<TyArg>?
-    ): TyExpr {
+    ): TyExpr() {
+        init {
+            attachNode(tyName) { this.copy(tyName = it) }
+            attachNodeList(Name::generics) { this.copy(generics = it) }
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(tyName) + generics?.asSequence().orEmpty()
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(tyName) + generics?.asSequence().orEmpty()
     }
 
     /**
@@ -42,9 +52,10 @@ sealed interface TyExpr: RootNode {
          * A base type the pointer refers to.
          */
         val base: TyExprNode
-    ): TyExpr {
+    ): TyExpr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(base)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(base)
     }
 
     /**
@@ -60,9 +71,10 @@ sealed interface TyExpr: RootNode {
          * The right type expression.
          */
         val rhs: TyExprNode
-    ): TyExpr {
+    ): TyExpr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(lhs, rhs)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(lhs, rhs)
     }
 
     /**
@@ -78,8 +90,9 @@ sealed interface TyExpr: RootNode {
          * The right type expression.
          */
         val rhs: TyExprNode
-    ): TyExpr {
+    ): TyExpr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(lhs, rhs)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(lhs, rhs)
     }
 }

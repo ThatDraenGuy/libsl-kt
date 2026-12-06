@@ -1,6 +1,5 @@
 package libsl.api
 
-import libsl.api.ast.ASTNodeImpl
 import libsl.api.ast.Annotation
 import libsl.api.ast.AnnotationNode
 import libsl.api.ast.Decl
@@ -9,13 +8,13 @@ import libsl.api.ast.Expr
 import libsl.api.ast.ExprNode
 import libsl.api.ast.FileNode
 import libsl.api.ast.Loc
+import libsl.api.ast.NodeRef
 import libsl.api.ast.Pred
 import libsl.api.ast.PredNode
 import libsl.api.ast.Stmt
 import libsl.api.ast.StmtNode
 import libsl.api.ast.TyExpr
 import libsl.api.ast.TyExprNode
-import libsl.api.ast.ffiId
 import libsl.api.bridge.toDomain
 import libsl.api.bridge.toFfi
 import libsl.native.AnnotationId
@@ -49,6 +48,10 @@ internal class Registry {
         newAnnotation(id)
     }
 
+    fun putAnnotation(id: AnnotationId, value: Annotation): AnnotationNode = newAnnotation(id, value).also {
+        annotations[id] = it
+    }
+
     fun getDecl(id: DeclId): DeclNode = decls.getOrPut(id) { newDecl(id) }
 
     fun getExpr(id: ExprId): ExprNode = exprs.getOrPut(id) { newExpr(id) }
@@ -62,43 +65,44 @@ internal class Registry {
     fun getTyExpr(id: TyExprId): TyExprNode = tyExprs.getOrPut(id) { newTyExpr(id) }
 
 
-    fun newAnnotation(ffiId: ULong): AnnotationNode = ASTNodeImpl(
+    private fun newAnnotation(ffiId: ULong, value: Annotation? = null): AnnotationNode = NodeRef(
         { id -> native.getAnnotation(id).toDomain(this) },
         { node -> native.updateAnnotation(node.ffiId, node.toFfi()) },
-        ffiId
+        ffiId,
+        value
     )
 
-    fun newDecl(ffiId: ULong): DeclNode = ASTNodeImpl(
+    private fun newDecl(ffiId: ULong): DeclNode = NodeRef(
         { id -> native.getDecl(id).toDomain(this) },
         { node -> native.updateDecl(node.ffiId, node.toFfi()) },
         ffiId
     )
 
-    fun newExpr(ffiId: ULong): ExprNode = ASTNodeImpl(
+    private fun newExpr(ffiId: ULong): ExprNode = NodeRef(
         { id -> native.getExpr(id).toDomain(this) },
         { node -> native.updateExpr(node.ffiId, node.toFfi()) },
         ffiId
     )
 
-    fun newFile(ffiId: ULong): FileNode = ASTNodeImpl(
+    private fun newFile(ffiId: ULong): FileNode = NodeRef(
         { id -> native.getFile(id).toDomain(this) },
         { node -> native.updateFile(node.ffiId, node.toFfi()) },
         ffiId
     )
 
-    fun newPred(ffiId: ULong): PredNode = ASTNodeImpl(
+    private fun newPred(ffiId: ULong): PredNode = NodeRef(
         { id -> native.getPred(id).toDomain(this) },
         { node -> native.updatePred(node.ffiId, node.toFfi()) },
         ffiId
     )
 
-    fun newStmt(ffiId: ULong): StmtNode = ASTNodeImpl(
+    private fun newStmt(ffiId: ULong): StmtNode = NodeRef(
         { id -> native.getStmt(id).toDomain(this) },
         { node -> native.updateStmt(node.ffiId, node.toFfi()) },
         ffiId
     )
 
-    fun newTyExpr(ffiId: ULong): TyExprNode = ASTNodeImpl(
+    private fun newTyExpr(ffiId: ULong): TyExprNode = NodeRef(
         { id -> native.getTyExpr(id).toDomain(this) },
         { node -> native.updateTyExpr(node.ffiId, node.toFfi()) },
         ffiId
@@ -117,7 +121,7 @@ class LibSl {
         val id = registry.native.createAnnotation(object: ForeignAnnotationCreator {
             override fun create(id: AnnotationId): libsl.native.Annotation = annotation.toFfi(id, Loc.Synthetic)
         })
-        return registry.getAnnotation(id)
+        return registry.putAnnotation(id, annotation)
     }
 
     fun createDecl(decl: Decl): DeclNode {

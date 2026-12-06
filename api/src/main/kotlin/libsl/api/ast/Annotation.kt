@@ -1,6 +1,7 @@
 package libsl.api.ast
 
 import libsl.api.visitor.GenericVisitor
+import libsl.api.visitor.TransformingVisitor
 
 /**
  * An annotation use.
@@ -15,9 +16,14 @@ data class Annotation(
      * A list of arguments to this annotation.
      */
     val args: List<AnnotationArg>
-): RootNode {
+): RootNode<Annotation>() {
+    init {
+        attachNode(name) { this.copy(name = it) }
+        attachNodeList(Annotation::args) { this.copy(args = it) }
+    }
     override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A) = v.visit(this, arg)
-    override fun children(): Sequence<Node> = sequenceOf(name) + args.asSequence()
+    override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+    override fun children(): Sequence<Node<*>> = sequenceOf(name) + args.asSequence()
 }
 
 /**
@@ -33,7 +39,11 @@ data class AnnotationArg (
      * The argument expression.
      */
     val expr: ExprNode
-): Node {
+): Node<AnnotationArg>() {
+    init {
+        attachNode(name) { this.copy(name = it) }
+    }
     override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-    override fun children(): Sequence<Node> = name?.let(::sequenceOf).orEmpty() + sequenceOf(expr)
+    override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+    override fun children(): Sequence<Node<*>> = name?.let(::sequenceOf).orEmpty() + sequenceOf(expr)
 }

@@ -9,7 +9,6 @@ import libsl.api.ast.Name
 import libsl.api.ast.Span
 import libsl.api.ast.TyArg
 import libsl.api.ast.Variance
-import libsl.api.ast.ffiId
 import libsl.native.FfiConstructorArg
 import libsl.native.FfiLoc
 import libsl.native.FfiTyArg

@@ -1,19 +1,21 @@
 package libsl.api.ast
 
 import libsl.api.visitor.GenericVisitor
+import libsl.api.visitor.TransformingVisitor
 
 /**
  * An enumeration of all possible statement kinds.
  */
-sealed interface Stmt: RootNode {
+sealed class Stmt: RootNode<Stmt>(){
     /**
      * A variable declaration.
      */
     data class Decl(
         val stmt: DeclNode
-    ): Stmt {
+    ): Stmt() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(stmt)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(stmt)
     }
 
     /**
@@ -34,9 +36,10 @@ sealed interface Stmt: RootNode {
          * A sequence of statements evaluated when the condition is false.
          */
         val elseBranch: List<StmtNode>
-    ): Stmt {
+    ): Stmt() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(cond) + thenBranch.asSequence() + elseBranch.asSequence()
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(cond) + thenBranch.asSequence() + elseBranch.asSequence()
     }
 
     /**
@@ -60,17 +63,19 @@ sealed interface Stmt: RootNode {
          * The expression assigned to the place.
          */
         val rhs: ExprNode
-    ): Stmt {
+    ): Stmt() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(lhs, rhs)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(lhs, rhs)
     }
 
     /**
      * A state transition cancellation statement.
      */
-    object Cancel: Stmt {
+    class Cancel: Stmt() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = emptySequence()
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = emptySequence()
     }
 
     /**
@@ -78,9 +83,10 @@ sealed interface Stmt: RootNode {
      */
     data class Expr(
         val stmt: ExprNode
-    ): Stmt {
+    ): Stmt() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(stmt)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(stmt)
     }
 }
 

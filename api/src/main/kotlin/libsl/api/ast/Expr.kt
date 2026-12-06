@@ -1,30 +1,34 @@
 package libsl.api.ast
 
 import libsl.api.visitor.GenericVisitor
+import libsl.api.visitor.TransformingVisitor
 
-sealed interface Expr: RootNode {
+sealed class Expr: RootNode<Expr>() {
     /**
      * A literal expression of a primitive type.
      */
-    data class PrimitiveLit(val lit: libsl.api.ast.PrimitiveLit): Expr {
+    data class PrimitiveLit(val lit: libsl.api.ast.PrimitiveLit): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(lit)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(lit)
     }
 
     /**
      * An array literal expression.
      */
-    data class ArrayLit(val elems: List<ExprNode>): Expr {
+    data class ArrayLit(val elems: List<ExprNode>): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = elems.asSequence()
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = elems.asSequence()
     }
 
     /**
      * A set literal expression.
      */
-    data class SetLit(val elems: List<ExprNode>): Expr {
+    data class SetLit(val elems: List<ExprNode>): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = elems.asSequence()
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = elems.asSequence()
     }
 
     /**
@@ -50,9 +54,14 @@ sealed interface Expr: RootNode {
          * A list of arguments to the procedure call.
          */
         val args: List<ExprNode>
-    ): Expr {
+    ): Expr() {
+        init {
+            attachNode(name) { this.copy(name = it) }
+            attachNodeList(ProcCall::generics) { this.copy(generics = it) }
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = receiver?.let(::sequenceOf).orEmpty() +
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = receiver?.let(::sequenceOf).orEmpty() +
                 sequenceOf(name) +
                 generics?.asSequence().orEmpty() +
                 args.asSequence()
@@ -76,9 +85,14 @@ sealed interface Expr: RootNode {
          * A list of arguments to the action invocation.
          */
         val args: List<ExprNode>
-    ): Expr {
+    ): Expr() {
+        init {
+            attachNode(name) { this.copy(name = it) }
+            attachNodeList(ActionCall::generics) { this.copy(generics = it) }
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(name) +
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(name) +
                 generics?.asSequence().orEmpty() +
                 args.asSequence()
     }
@@ -101,9 +115,15 @@ sealed interface Expr: RootNode {
          * A list of arguments to the automaton's constructor.
          */
         val args: List<ConstructorArg>
-    ): Expr {
+    ): Expr() {
+        init {
+            attachNode(name) { this.copy(name = it) }
+            attachNodeList(Instantiate::generics) { this.copy(generics = it) }
+            attachNodeList(Instantiate::args) { this.copy(args = it) }
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(name) +
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(name) +
                 generics?.asSequence().orEmpty() +
                 args.asSequence()
     }
@@ -116,9 +136,13 @@ sealed interface Expr: RootNode {
          * The variable name.
          */
         val name: libsl.api.ast.Name
-    ): Expr {
+    ): Expr() {
+        init {
+            attachNode(name) { this.copy(name = it) }
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(name)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(name)
     }
 
     /**
@@ -129,9 +153,10 @@ sealed interface Expr: RootNode {
          * The variable/element referred to by this expression.
          */
         val base: ExprNode
-    ): Expr {
+    ): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(base)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(base)
     }
 
     /**
@@ -147,9 +172,13 @@ sealed interface Expr: RootNode {
          * The name of the field.
          */
         val `field`: libsl.api.ast.Name
-    ): Expr {
+    ): Expr() {
+        init {
+            attachNode(field) { this.copy(field = it) }
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(base, field)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(base, field)
     }
 
     /**
@@ -160,9 +189,10 @@ sealed interface Expr: RootNode {
          * The base part of the expression (preceding the dot).
          */
         val base: ExprNode
-    ): Expr {
+    ): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(base)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(base)
     }
 
     /**
@@ -178,9 +208,10 @@ sealed interface Expr: RootNode {
          * The index expression.
          */
         val index: ExprNode
-    ): Expr {
+    ): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(base, index)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(base, index)
     }
 
     /**
@@ -201,9 +232,13 @@ sealed interface Expr: RootNode {
          * A concept the scrutinee is tested for.
          */
         val concept: libsl.api.ast.Name
-    ): Expr {
+    ): Expr() {
+        init {
+            attachNode(concept) { this.copy(concept = it) }
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(scrutinee, concept)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(scrutinee, concept)
     }
 
     /**
@@ -219,9 +254,10 @@ sealed interface Expr: RootNode {
          * A type the expression is cast to.
          */
         val tyExpr: TyExprNode
-    ): Expr {
+    ): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(expr, tyExpr)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(expr, tyExpr)
     }
 
     /**
@@ -242,9 +278,10 @@ sealed interface Expr: RootNode {
          * An expected expression type.
          */
         val tyExpr: TyExprNode
-    ): Expr {
+    ): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(expr, tyExpr)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(expr, tyExpr)
     }
 
     /**
@@ -260,9 +297,10 @@ sealed interface Expr: RootNode {
          * The operand of the unary operator.
          */
         val expr: ExprNode
-    ): Expr {
+    ): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(expr)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(expr)
     }
 
     /**
@@ -283,9 +321,10 @@ sealed interface Expr: RootNode {
          * The right operand of the operator.
          */
         val rhs: ExprNode
-    ): Expr {
+    ): Expr() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(lhs, rhs)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(lhs, rhs)
     }
 }
 

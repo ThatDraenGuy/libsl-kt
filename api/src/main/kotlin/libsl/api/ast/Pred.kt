@@ -1,11 +1,12 @@
 package libsl.api.ast
 
 import libsl.api.visitor.GenericVisitor
+import libsl.api.visitor.TransformingVisitor
 
 /**
  * An enumeration of all possible predicate kinds.
  */
-sealed interface Pred: RootNode {
+sealed class Pred: RootNode<Pred>() {
     /**
      * A predicate block, representing a conjunction of predicates.
      */
@@ -14,9 +15,10 @@ sealed interface Pred: RootNode {
          * The sub-predicates this predicate is composed of.
          */
         val preds: List<PredNode>
-    ): Pred {
+    ): Pred() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = preds.asSequence()
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = preds.asSequence()
     }
 
     /**
@@ -32,9 +34,13 @@ sealed interface Pred: RootNode {
          * The predicate being named.
          */
         val pred: PredNode
-    ): Pred {
+    ): Pred() {
+        init {
+            attachNode(name) { this.copy(name = it) }
+        }
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(name, pred)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(name, pred)
     }
 
     /**
@@ -42,9 +48,10 @@ sealed interface Pred: RootNode {
      */
     data class Decl(
         val pred: DeclNode
-    ): Pred {
+    ): Pred() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(pred)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(pred)
     }
 
     /**
@@ -66,9 +73,10 @@ sealed interface Pred: RootNode {
          * false.
          */
         val elseBranch: PredNode?
-    ): Pred {
+    ): Pred() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(cond, thenBranch) + elseBranch?.let(::sequenceOf).orEmpty()
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(cond, thenBranch) + elseBranch?.let(::sequenceOf).orEmpty()
     }
 
     /**
@@ -76,8 +84,9 @@ sealed interface Pred: RootNode {
      */
     data class Expr(
         val pred: ExprNode
-    ): Pred {
+    ): Pred() {
         override fun <R, A> accept(v: GenericVisitor<R, A>, arg: A): R = v.visit(this, arg)
-        override fun children(): Sequence<Node> = sequenceOf(pred)
+        override fun <A> accept(v: TransformingVisitor<A>, arg: A) = this.transform { v.visit(it, arg) }
+        override fun children(): Sequence<Node<*>> = sequenceOf(pred)
     }
 }
