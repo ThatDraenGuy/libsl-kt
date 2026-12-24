@@ -1,5 +1,6 @@
 package libsl.api.ast
 
+import libsl.api.Registry
 import libsl.api.visitor.GenericVisitor
 import libsl.api.visitor.TransformingVisitor
 import libsl.api.visitor.Visitable
@@ -14,32 +15,113 @@ import kotlin.reflect.KProperty1
 //    fun<F: T> transform(f: (F) -> T?)
 //}
 
-sealed class Node<This: Node<This>>: Visitable {
-    internal var transformCallback: ((This) -> Unit)? = null
-        set(value) {
-            if (value == null) {
-                throw RuntimeException() //TODO exception type
-            }
-            field = value
+
+
+sealed class Node: Visitable {
+    internal var owner: RootNode? = null
+    internal var parent: Node? = null
+
+    internal fun attachParent(parent: Node) {
+        if (this.parent != null) {
+            throw RuntimeException() //TODO exception type
         }
 
-    abstract fun children(): Sequence<Node<*>>
+        this.parent = parent
+        parent.owner?.let(this::attachOwner)
+    }
+    internal open fun attachOwner(owner: RootNode) {
+        this.owner = owner
+    }
+
+    internal fun detachParent() {
+        if (this.parent == null) {
+            throw RuntimeException() //TODO exception type
+        }
+        this.parent = null
+        detachOwner()
+    }
+    internal open fun detachOwner() {
+        this.owner = null
+        children().forEach { it.detachOwner() }
+    }
+
+    abstract fun children(): Sequence<Node>
+}
+
+sealed class RootNode: Node() {
+    init {
+        owner = this
+    }
+
+    internal var registry: Registry? = null
+
+    override fun attachOwner(owner: RootNode) {
+        this.registry = owner.registry
+    }
+    override fun detachOwner() = Unit
+
+    internal fun syncChanges() {
+        registry?.let(::syncChanges)
+    }
+    internal abstract fun syncChanges(registry: Registry)
+}
+
+internal fun<T: Node> member(value: T): NodeFieldDelegate<T> = ChildNodeDelegate(value)
+internal fun<T> member(value: T): NodeFieldDelegate<T> = NodeFieldDelegate(value)
+
+
+internal open class NodeFieldDelegate<T>(protected var value: T): ReadWriteProperty<Node, T> {
+    override fun getValue(thisRef: Node, property: KProperty<*>): T {
+        return this.value
+    }
+
+    override fun setValue(thisRef: Node, property: KProperty<*>, value: T) {
+        this.value = value
+        thisRef.owner?.syncChanges()
+    }
+
+}
+
+internal class ChildNodeDelegate<T: Node>(value: T): NodeFieldDelegate<T>(value) {
+    override fun setValue(thisRef: Node, property: KProperty<*>, value: T) {
+        this.value.detachParent()
+        value.attachParent(thisRef)
+        super.setValue(thisRef, property, value)
+    }
+
 }
 
 
-sealed class RootNode<This: RootNode<This>>: Node<This>() {
-    internal var owner: NodeRef<This>? = null
-        get() = field
-        set(value) {
-            if (value == null) {
-                throw RuntimeException() //TODO exception type
-            }
-            field = value
-            this.transformCallback = {
-                value.performTransform(it)
-            }
-        }
+class Test(name: Name) {
+
 }
+
+//sealed class Node<This: Node<This>>: Visitable {
+//    internal var transformCallback: ((This) -> Unit)? = null
+//        set(value) {
+//            if (value == null) {
+//                throw RuntimeException() //TODO exception type
+//            }
+//            field = value
+//        }
+//
+//    abstract fun children(): Sequence<Node<*>>
+//}
+//
+//
+//sealed class RootNode<This: RootNode<This>>: Node<This>() {
+//    internal var owner: NodeRef<This>? = null
+//        get() = field
+//        set(value) {
+//            if (value == null) {
+//                throw RuntimeException() //TODO exception type
+//            }
+//            field = value
+//            this.transformCallback = {
+//                value.performTransform(it)
+//            }
+//        }
+//}
 
 
 fun<T: Node<T>, F: T> F.transform(f: (F) -> T?) {

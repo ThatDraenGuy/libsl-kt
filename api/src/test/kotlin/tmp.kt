@@ -1,5 +1,8 @@
 import libsl.api.LibSl
+import libsl.api.ast.AnnotationArg
+import libsl.api.ast.BinOp
 import libsl.api.ast.Decl
+import libsl.api.ast.Expr
 import libsl.api.ast.Name
 import libsl.api.visitor.TransformingVisitorAdapter
 
@@ -62,6 +65,15 @@ fun test() {
                 return n.copy(name = Name("untest"))
             }
             return null
+        }
+
+        override fun visit(n: Expr.Binary, arg: Unit): Expr? {
+            super.visit(n, arg)
+            return when(n.op) {
+                BinOp.LT -> n.copy(op = BinOp.GT)
+                BinOp.GT -> n.copy(op = BinOp.LT)
+                else -> null
+            }
         }
     }, Unit)
 
